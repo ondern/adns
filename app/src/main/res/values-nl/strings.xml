@@ -1,3 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+        <string name="accounts_title">ACCOUNTS</string>
+    <string name="add_account">Account toevoegen</string>
+    <string name="account_unnamed">Naamloos account</string>
+    <string name="account_status_active">Actief</string>
+    <string name="account_status_signed_in">Aangemeld</string>
+    <string name="account_status_needs_sign_in">Aanmelden vereist</string>
+    <string name="account_profile_id">Profiel: %1$s</string>
+    <string name="account_no_profile">Geen profiel geselecteerd</string>
+    <string name="account_switch">Wisselen</string>
+    <string name="account_sign_in_again">Opnieuw aanmelden</string>
+    <string name="account_rename">Hernoemen</string>
+    <string name="account_rename_title">Account hernoemen</string>
+    <string name="account_name">Accountnaam</string>
+    <string name="account_remove">Verwijderen</string>
+    <string name="account_remove_title">Account verwijderen?</string>
+    <string name="account_remove_message">%1$s wordt afgemeld en van dit apparaat verwijderd. Je andere accounts blijven ongewijzigd en er wordt geen NextDNS-profiel verwijderd.</string>
+    <string name="account_switched">Account gewisseld</string>
+    <string name="account_removed">Account verwijderd</string>
+    <string name="account_action_failed">Die wijziging kon niet worden opgeslagen. Er is niets gewijzigd.</string>
+    <string name="selected_profile_missing">Het profiel dat je had geselecteerd is niet meer beschikbaar voor dit account. Kies een ander profiel.</string>
+    <string name="log_timestamp_label">Tijd (UTC)</string>
+    <string name="log_status_label">Status</string>
+    <string name="log_raw_data_show">Onbewerkte gegevens tonen</string>
+    <string name="log_raw_data_hide">Onbewerkte gegevens verbergen</string>
+    <string name="log_raw_api_title">Onbewerkt API-antwoord</string>
+    <string name="log_raw_api_note">Dit logbericht precies zoals NextDNS het teruggaf, ingesprongen voor de leesbaarheid. Het kan IP-adressen en apparaatnamen bevatten.</string>
+    <string name="log_raw_unavailable">Het onbewerkte antwoord is niet beschikbaar voor dit bericht.</string>
+    <string name="log_decoded_title">Gelezen door ADNS</string>
+    <string name="log_decoded_note">De bovenstaande gegevens worden uit dit antwoord gelezen. Velden die NextDNS niet heeft verzonden, worden niet getoond.</string>
+    <string name="log_packet_title">Netwerkpakketten</string>
+    <string name="log_packet_note">ADNS legt geen netwerkpakketten vast. NextDNS-logboeken bevatten geen pakketgegevens, responscodes, poorten of latentie, dus die worden niet getoond.</string>
+    <string name="protection_lock_title">Beveiligingsslot</string>
+    <string name="protection_lock_description">Vraagt om je vingerafdruk, gezicht of schermvergrendeling voordat ADNS je accounts, statistieken en logboeken toont.</string>
+    <string name="protection_lock_details">Gebruikt de eigen ontgrendelingsprompt van Android. Als je telefoon dit ondersteunt, kun je een vingerafdruk of gezicht gebruiken die Android accepteert voor het ontgrendelen van apps; je pincode, patroon of wachtwoord is altijd beschikbaar als terugvaloptie. ADNS ziet of bewaart nooit je biometrische gegevens, pincode of wachtwoord. ADNS vergrendelt bij het starten en opnieuw na 30 seconden op de achtergrond. Dit beschermt alleen de schermen in ADNS. Het kan niet voorkomen dat iemand met je ontgrendelde telefoon Android-instellingen wijzigt, via de tegel voor snelle instellingen of de melding de DNS omschakelt, ADNS geforceerd stopt of verwijdert.</string>
+    <string name="protection_lock_needs_screen_lock">Stel eerst een schermvergrendeling (pincode, patroon of wachtwoord) in bij de Android-instellingen. Het beveiligingsslot heeft die nodig, ook als je ontgrendelt met een vingerafdruk of gezicht.</string>
+    <string name="protection_lock_prompt_title">ADNS ontgrendelen</string>
+    <string name="protection_lock_locked_message">ADNS is vergrendeld. Gebruik je vingerafdruk, gezicht of schermvergrendeling om door te gaan.</string>
+    <string name="protection_lock_unlock">Ontgrendelen</string>
+    <string name="protection_lock_unlock_failed">Niet ontgrendeld. Probeer het opnieuw.</string>
+    <string name="protection_lock_turned_off_no_screen_lock">Het beveiligingsslot is uitgeschakeld omdat deze telefoon geen schermvergrendeling meer heeft.</string>
+</resources>

@@ -151,11 +151,18 @@ class NextDnsAnalyticsRepository(
         scope: AnalyticsScope,
         cursor: String? = null,
         limit: Int = 100,
+        window: AnalyticsWindow? = null,
     ): ApiResult<AnalyticsPaginatedResult> = nextDnsApiCall {
         val params = buildMap {
             putAll(card.params)
             remove("cursor")
-            put("from", scope.period.wireValue)
+            if (window != null) {
+                // Numbers above 2147483647 are read as milliseconds by the API.
+                put("from", window.fromEpochMs.toString())
+                put("to", window.toEpochMs.toString())
+            } else {
+                put("from", scope.period.wireValue)
+            }
             put("limit", limit.toString())
             cursor?.let { put("cursor", it) }
             scope.deviceId?.let { put("device", it) }

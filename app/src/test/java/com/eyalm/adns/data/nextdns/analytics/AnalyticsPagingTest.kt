@@ -86,13 +86,65 @@ class AnalyticsPagingTest {
     }
 
     @Test
-    fun `a page that only repeats shown rows ends paging`() {
+    fun `a page that only repeats shown rows does not end paging while the cursor is new`() {
+        // Seen with the real API: tied rows move between pages, so a page can be all repeats
+        // while later pages still hold rows that were never shown.
         val shown = listOf(row("a.example", 5), row("b.example", 4))
-
         val merged = mergeAnalyticsPage(shown, shown, requestedCursor = "c1", returnedCursor = "c2")
-
         assertEquals(shown, merged.rows)
+        assertEquals("c2", merged.nextCursor)
+        assertEquals(1, merged.pagesWithoutNewRows)
+    }
+
+    @Test
+    fun `paging ends after several pages in a row without a new row`() {
+        val shown = listOf(row("a.example", 5))
+        var streak = 0
+        var cursor: String? = "c0"
+        var pages = 0
+        while (cursor != null && pages < 50) {
+            val merged = mergeAnalyticsPage(shown, shown, cursor, "c${pages + 1}", pagesWithoutNewRows = streak)
+            streak = merged.pagesWithoutNewRows
+            cursor = merged.nextCursor
+            pages++
+        }
+        assertEquals(MAX_PAGES_WITHOUT_NEW_ROWS, pages)
+    }
+
+    @Test
+    fun `a new row resets the count of pages without new rows`() {
+        val merged = mergeAnalyticsPage(
+            listOf(row("a.example")), listOf(row("a.example"), row("b.example")), "c1", "c2",
+            pagesWithoutNewRows = MAX_PAGES_WITHOUT_NEW_ROWS - 1,
+        )
+        assertEquals(0, merged.pagesWithoutNewRows)
+        assertEquals("c2", merged.nextCursor)
+    }
+
+    @Test
+    fun `a cursor that was used before ends paging`() {
+        val merged = mergeAnalyticsPage(
+            listOf(row("a.example")), listOf(row("b.example")), "c3", "c1", usedCursors = setOf("c1", "c2"),
+        )
         assertNull(merged.nextCursor)
+        assertEquals(listOf("a.example", "b.example"), merged.rows.map { it.id })
+    }
+
+    /**
+     * Sanitized shape of a real read-only walk of /analytics/domains (status=default,allowed,
+     * limit=10): domains replaced by pseudonyms, counts kept. Ties at count 4 crossed the page
+     * boundary, so the second page repeated two rows of the first.
+     */
+    @Test
+    fun `real API pattern - tied rows repeated on the next page are shown once`() {
+        val page1 = listOf(row("d1", 8), row("d2", 8), row("d3", 6)) + (1..5).map { row("t$it", 5) } +
+            listOf(row("d4", 4), row("d5", 4))
+        val page2 = listOf(row("d6", 4), row("d7", 4), row("d4", 4), row("d5", 4)) + (1..6).map { row("u$it", 3) }
+        val first = mergeAnalyticsPage(emptyList(), page1, null, "p2")
+        val second = mergeAnalyticsPage(first.rows, page2, "p2", "p3")
+        assertEquals(18, second.rows.size)
+        assertEquals(second.rows.size, second.rows.toSet().size)
+        assertEquals("p3", second.nextCursor)
     }
 
     @Test
@@ -183,5 +235,31 @@ class AnalyticsPagingTest {
         assertEquals(2, requests)
         assertEquals(listOf("a.example", "b.example"), shown.map { it.id })
         assertNull(cursor)
+    }
+
+    @Test
+    fun `two all-repeat pages followed by new rows still reach the new rows`() {
+        val pages = listOf(
+            listOf(row("a", 9), row("b", 8)) to "c1",
+            listOf(row("a", 9), row("b", 8)) to "c2",
+            listOf(row("b", 8), row("a", 9)) to "c3",
+            listOf(row("c", 7), row("d", 7)) to null,
+        )
+        var shown = emptyList<StatRow>()
+        var requested: String? = null
+        var streak = 0
+        val used = mutableSetOf<String>()
+        var index = 0
+        while (index < pages.size) {
+            val (page, returned) = pages[index]
+            val merged = mergeAnalyticsPage(shown, page, requested, returned, used, streak)
+            requested?.let(used::add)
+            shown = merged.rows
+            streak = merged.pagesWithoutNewRows
+            requested = merged.nextCursor ?: break
+            index++
+        }
+        assertEquals(listOf("a", "b", "c", "d"), shown.map { it.id })
+        assertEquals(3, index)
     }
 }

@@ -226,5 +226,45 @@ class NextDnsAnalyticsRepositoryTest {
         assertEquals("blocked", request.queryParameter("status"))
         assertEquals(null, request.queryParameter("search"))
     }
-}
 
+    /**
+     * Walks the real "resolved domains" card through three made-up pages, the way the detail screen
+     * does. It shows what the app itself sends and shows. It does not show what NextDNS returns
+     * for resolved domains (issue #65 is still unconfirmed), only that the app asks for each page
+     * once, with the right cursor, and does not duplicate rows it was given exactly once.
+     */
+    @Test
+    fun `resolved domains are requested page by page and each row is shown once`() = runTest {
+        fun page(rows: String, cursor: String?) = MockResponse().setResponseCode(200).setBody(
+            """{"data":[$rows],"meta":{"pagination":{"cursor":${cursor?.let { "\"$it\"" } ?: "null"}}}}"""
+        )
+        server.enqueue(page("""{"domain":"a.example","queries":9},{"domain":"b.example","queries":8}""", "c1"))
+        // The same domain can come back with another count (for example default and allowed rows).
+        server.enqueue(page("""{"domain":"b.example","queries":3},{"domain":"c.example","queries":2}""", "c2"))
+        server.enqueue(page("""{"domain":"d.example","queries":1}""", null))
+        val card = StatsRegistry.cards.filterIsInstance<ListCard>().first { it.key == "domains.resolved" }
+        val scope = AnalyticsScope(AnalyticsPeriod.Days30)
+
+        var shown = emptyList<StatRow>()
+        var cursor: String? = null
+        var requests = 0
+        do {
+            val result = repository.getExpandedCardData("prof-1", card, scope, cursor = cursor, limit = 100)
+            val page = (result as ApiResult.Success).value
+            val merged = mergeAnalyticsPage(shown, page.rows, cursor, page.cursor)
+            shown = merged.rows
+            cursor = merged.nextCursor
+            requests++
+        } while (cursor != null && requests < 10)
+
+        assertEquals(3, requests)
+        assertEquals(
+            listOf("a.example" to 9, "b.example" to 8, "b.example" to 3, "c.example" to 2, "d.example" to 1),
+            shown.map { it.title to it.rawQueries },
+        )
+        val urls = (1..3).map { server.takeRequest().requestUrl!! }
+        assertEquals(listOf(null, "c1", "c2"), urls.map { it.queryParameter("cursor") })
+        assertTrue(urls.all { it.queryParameter("status") == "default,allowed" })
+        assertTrue(urls.all { it.queryParameter("limit") == "100" })
+    }
+}

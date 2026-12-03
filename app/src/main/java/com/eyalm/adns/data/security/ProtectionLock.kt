@@ -156,6 +156,8 @@ private class SharedPreferencesProtectionLockStore(context: Context) : Protectio
 
     override fun isEnabled(): Boolean = preferences.getBoolean(KEY, false)
 
+    // The result of commit() is needed: a choice that was not stored must not be reported as set.
+    @Suppress("UseKtx")
     override fun setEnabled(enabled: Boolean): Boolean =
         preferences.edit().putBoolean(KEY, enabled).commit()
 

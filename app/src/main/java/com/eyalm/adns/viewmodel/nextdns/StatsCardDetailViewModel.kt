@@ -10,7 +10,9 @@ import com.eyalm.adns.data.nextdns.analytics.AnalyticsSeriesResult
 import com.eyalm.adns.data.nextdns.analytics.ListCard
 import com.eyalm.adns.data.nextdns.analytics.NextDnsAnalyticsRepository
 import com.eyalm.adns.data.nextdns.analytics.StatRow
+import com.eyalm.adns.data.nextdns.analytics.AnalyticsWindow
 import com.eyalm.adns.data.nextdns.analytics.mergeAnalyticsPage
+import com.eyalm.adns.data.nextdns.analytics.pinnedAt
 import com.eyalm.adns.data.nextdns.api.TrackerInfo
 import com.eyalm.adns.data.nextdns.auth.NextDnsManagementSession
 import com.eyalm.adns.data.nextdns.auth.NextDnsSessionManager
@@ -74,6 +76,10 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
     // The account the current list and series were requested for.
     private var epoch: AccountEpoch = knownEpoch
     private var nextCursor: String? = null
+    // The time window every page of the current list is requested for (see AnalyticsWindow).
+    private var pagingWindow: AnalyticsWindow? = null
+    private val usedCursors = HashSet<String>()
+    private var pagesWithoutNewRows = 0
     private var loadGeneration = 0L
     private var firstPageJob: Job? = null
     private var seriesJob: Job? = null
@@ -220,6 +226,7 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
         val profileId = current.profileId ?: return
         val card = current.card ?: return
         val cursor = nextCursor ?: return
+        val window = pagingWindow ?: return
         if (current.loadingNextPage || current.initialLoading || !current.hasMorePages) return
 
         val generation = loadGeneration
@@ -233,8 +240,10 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
                     card = card,
                     scope = scope,
                     cursor = cursor,
-                    limit = 100,
+                    limit = PAGE_SIZE,
+                    window = window,
                 )
+
             ) {
                 is ApiResult.Success -> {
                     if (!isCurrent(profileId, card.key, scope, generation)) return@launch
@@ -243,7 +252,11 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
                         page = result.value.rows,
                         requestedCursor = cursor,
                         returnedCursor = result.value.cursor,
+                        usedCursors = usedCursors,
+                        pagesWithoutNewRows = pagesWithoutNewRows,
                     )
+                    usedCursors += cursor
+                    pagesWithoutNewRows = merged.pagesWithoutNewRows
                     nextCursor = merged.nextCursor
                     _state.update {
                         it.copy(
@@ -312,6 +325,8 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
         generation: Long,
     ) {
         firstPageJob?.cancel()
+        val window = scope.period.pinnedAt(System.currentTimeMillis())
+        pagingWindow = window
         _state.update {
             it.copy(
                 initialLoading = !refreshing,
@@ -328,8 +343,10 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
                     card = card,
                     scope = scope,
                     cursor = null,
-                    limit = 100,
+                    limit = PAGE_SIZE,
+                    window = window,
                 )
+
             ) {
                 is ApiResult.Success -> {
                     if (!isCurrent(profileId, card.key, scope, generation)) return@launch
@@ -339,6 +356,8 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
                         requestedCursor = null,
                         returnedCursor = result.value.cursor,
                     )
+                    usedCursors.clear()
+                    pagesWithoutNewRows = merged.pagesWithoutNewRows
                     nextCursor = merged.nextCursor
                     _state.update {
                         it.copy(
@@ -415,3 +434,9 @@ class StatsCardDetailViewModel(application: Application) : AndroidViewModel(appl
         )
     }
 }
+
+/**
+ * Rows per page. 1,000 is the API maximum. Each page boundary is a place where tied rows can be
+ * repeated or skipped by the API (see mergeAnalyticsPage), so fewer, larger pages lose fewer rows.
+ */
+private const val PAGE_SIZE = 1000

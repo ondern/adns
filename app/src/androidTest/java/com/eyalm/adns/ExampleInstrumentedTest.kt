@@ -19,6 +19,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.eyalm.adns", appContext.packageName)
+        // Debug builds add an applicationIdSuffix, so compare the prefix.
+        assertTrue(appContext.packageName.startsWith("com.eyalm.adns"))
     }
 }

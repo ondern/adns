@@ -15,6 +15,9 @@ class SharedPreferencesSecureStore(
 
     override fun keys(): Set<String> = preferences.all.keys.toSet()
 
+    // The KTX `edit(commit = true)` returns Unit, but a failed write must be reported so that
+    // nothing in memory changes. That needs the Boolean from commit().
+    @Suppress("UseKtx")
     override fun commit(edits: Map<String, String?>): Boolean {
         val editor = preferences.edit()
         for ((key, value) in edits) {
